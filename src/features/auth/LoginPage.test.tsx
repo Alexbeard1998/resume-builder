@@ -33,6 +33,15 @@ vi.mock("../../api/client", () => ({
   },
 }));
 
+// ===== MOCK supabase =====
+vi.mock("../../lib/supabase", () => ({
+  supabase: {
+    auth: {
+      signInWithOAuth: vi.fn(),
+    },
+  },
+}));
+
 import { api } from "../../api/client";
 
 // ===== Хелпер: создаём store и рендерим =====
