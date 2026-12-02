@@ -33,6 +33,7 @@ const mockResume = {
   id: "abc123",
   title: "Frontend-разработчик",
   status: "draft" as const,
+  template: "classic" as const,
   personalInfo: {
     fullName: "Иван Иванов",
     email: "ivan@example.com",
@@ -158,36 +159,46 @@ describe("ResumeBuilderPage", () => {
         expect(screen.getByDisplayValue("Иван Иванов")).toBeInTheDocument();
       });
     });
+
+    it("должен показывать селектор шаблона", async () => {
+      vi.mocked(api.getResumeById).mockResolvedValue(mockResume);
+      renderResumeBuilderPage("abc123");
+
+      const templateSelect = await screen.findByRole("combobox", {
+        name: /шаблон/i,
+      });
+      expect(templateSelect).toBeInTheDocument();
+    });
   });
 
- it("должен переключиться на Навыки", async () => {
-  const user = userEvent.setup();
-  vi.mocked(api.getResumeById).mockResolvedValue(mockResume);
-  renderResumeBuilderPage("abc123");
+  it("должен переключиться на Навыки", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.getResumeById).mockResolvedValue(mockResume);
+    renderResumeBuilderPage("abc123");
 
-  const skillsButton = await screen.findByRole("button", {
-    name: /навыки/i,
+    const skillsButton = await screen.findByRole("button", {
+      name: /навыки/i,
+    });
+
+    await user.click(skillsButton);
+
+    // Заголовок "Навыки" встречается 2 раза (секция + превью) — берём все
+    const headings = screen.getAllByRole("heading", { name: /навыки/i });
+    expect(headings.length).toBeGreaterThanOrEqual(1);
   });
-
-  await user.click(skillsButton);
-
-  // Заголовок "Навыки" встречается 2 раза (секция + превью) — берём все
-  const headings = screen.getAllByRole("heading", { name: /навыки/i });
-  expect(headings.length).toBeGreaterThanOrEqual(1);
-});
 
   it("должен показать существующие навыки", async () => {
-  const user = userEvent.setup();
-  vi.mocked(api.getResumeById).mockResolvedValue(mockResume);
-  renderResumeBuilderPage("abc123");
+    const user = userEvent.setup();
+    vi.mocked(api.getResumeById).mockResolvedValue(mockResume);
+    renderResumeBuilderPage("abc123");
 
-  const skillsButton = await screen.findByRole("button", {
-    name: /навыки/i,
+    const skillsButton = await screen.findByRole("button", {
+      name: /навыки/i,
+    });
+    await user.click(skillsButton);
+
+    // Навык есть в ДВУХ местах (секция + превью) — берём все
+    const skillElements = await screen.findAllByText("TypeScript");
+    expect(skillElements.length).toBeGreaterThanOrEqual(1);
   });
-  await user.click(skillsButton);
-
-  // Навык есть в ДВУХ местах (секция + превью) — берём все
-  const skillElements = await screen.findAllByText("TypeScript");
-  expect(skillElements.length).toBeGreaterThanOrEqual(1);
-});
 });

@@ -22,6 +22,7 @@ export interface EducationItem {
   degree: string;
   year: string;
 }
+export type TemplateOption = "classic" | "modern" | "minimal";
 
 export interface ResumeState {
   id: string | null;
@@ -33,6 +34,7 @@ export interface ResumeState {
     location: string;
     summary: string;
   };
+  template: TemplateOption;
   experience: ExperienceItem[];
   education: EducationItem[];
   skills: string[];
@@ -53,6 +55,7 @@ export interface ResumeState {
 const createInitialState = (): ResumeState => ({
   id: null,
   title: "Новое резюме",
+  template: "classic",
   personalInfo: {
     fullName: "",
     email: "",
@@ -85,6 +88,7 @@ export const fetchResumeById = createAsyncThunk(
       return {
         id: data.id,
         title: data.title,
+        template: data.template || "classic",
         personalInfo:
           typeof data.personalInfo === "string"
             ? JSON.parse(data.personalInfo)
@@ -123,6 +127,7 @@ export const saveResume = createAsyncThunk(
     if (resumeData.id) {
       return api.updateResume(resumeData.id, {
         title: resumeData.title,
+        template: resumeData.template,
         personalInfo: resumeData.personalInfo,
         experience: resumeData.experience,
         education: resumeData.education,
@@ -132,6 +137,7 @@ export const saveResume = createAsyncThunk(
       // Если нет id — создаём новое
       return api.createResume({
         title: resumeData.title,
+        template: resumeData.template || "classic",
         personalInfo: resumeData.personalInfo,
         experience: resumeData.experience,
         education: resumeData.education,
@@ -286,6 +292,11 @@ const resumeSlice = createSlice({
     resetResume: () => {
       return createInitialState();
     },
+
+    updateTemplate: (state, action: PayloadAction<TemplateOption>) => {
+      state.template = action.payload;
+      state.isDirty = true;
+    },
   },
 
   extraReducers: (builder) => {
@@ -301,6 +312,7 @@ const resumeSlice = createSlice({
         // так безопаснее и понятнее, что происходит.
         state.id = action.payload.id;
         state.title = action.payload.title;
+        state.template = action.payload.template || "classic";
         state.personalInfo = action.payload.personalInfo;
         state.experience = action.payload.experience;
         state.education = action.payload.education;
@@ -333,13 +345,11 @@ const resumeSlice = createSlice({
         // Данные сохранены — сбрасываем флаг
         state.isDirty = false;
 
-        // ВАЖНО: обновляем ТОЛЬКО id.
-        // НЕ перезаписываем title или другие поля!
-        // Потому что пользователь мог продолжить печатать,
-        // пока запрос летел на сервер. Если мы перезапишем title —
-        // потеряем то, что пользователь напечатал.
         if (action.payload?.id) {
           state.id = action.payload.id;
+        }
+        if (action.payload?.template) {
+          state.template = action.payload.template;
         }
       })
       .addCase(saveResume.rejected, (state, action) => {
@@ -385,6 +395,7 @@ export const {
   removeSkill,
   resetResume,
   reorderExperience,
+  updateTemplate,
 } = resumeSlice.actions;
 
 export default resumeSlice.reducer;

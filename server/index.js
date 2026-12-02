@@ -394,6 +394,7 @@ app.get("/api/public/resume/:username", async (req, res) => {
       resume: {
         id: resume.id,
         title: resume.title,
+        template: resume.template, 
         personalInfo: JSON.parse(resume.personalInfo),
         experience: JSON.parse(resume.experience),
         education: JSON.parse(resume.education),
@@ -452,6 +453,7 @@ app.get("/api/resumes/:id", authMiddleware, async (req, res) => {
     res.json({
       ...resume,
       status: resume.status,
+      template: resume.template, 
       personalInfo: JSON.parse(resume.personalInfo),
       experience: JSON.parse(resume.experience),
       education: JSON.parse(resume.education),
@@ -466,12 +468,13 @@ app.get("/api/resumes/:id", authMiddleware, async (req, res) => {
 // Создание резюме
 app.post("/api/resumes", authMiddleware, async (req, res) => {
   try {
-    const { title, personalInfo, experience, education, skills, status } =
+    const { title, personalInfo, experience, education, skills, status,template } =
       req.body;
 
     const resume = await prisma.resume.create({
       data: {
         title,
+        template: template || 'classic',
         fullName: personalInfo.fullName || "",
         location: personalInfo.location || "",
         personalInfo: JSON.stringify(personalInfo),
@@ -493,7 +496,7 @@ app.post("/api/resumes", authMiddleware, async (req, res) => {
 app.put("/api/resumes/:id", authMiddleware, async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, personalInfo, experience, education, skills, status } =
+    const { title, personalInfo, experience, education, skills, status, template } =
       req.body;
 
     // Проверяем владельца
@@ -507,12 +510,14 @@ app.put("/api/resumes/:id", authMiddleware, async (req, res) => {
       where: { id },
       data: {
         title,
+        template: template || existingResume.template, 
         fullName: personalInfo.fullName || "",
         location: personalInfo.location || "",
         personalInfo: JSON.stringify(personalInfo),
         experience: JSON.stringify(experience),
         education: JSON.stringify(education),
         skills: JSON.stringify(skills),
+        status: status || existingResume.status,
       },
     });
 

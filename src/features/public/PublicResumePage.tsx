@@ -15,6 +15,7 @@ interface PublicResumeData {
   resume: {
     id: string;
     title: string;
+    template: "classic" | "modern" | "minimal";
     personalInfo: {
       fullName: string;
       email: string;
@@ -59,14 +60,14 @@ export const PublicResumePage = () => {
     @page {
       size: A4;
       margin: 20mm;
-    }
-    @media print {
-      body {
-        background: white !important;
-        color: black !important;
       }
-    }
-  `,
+      @media print {
+        body {
+          background: white !important;
+          color: black !important;
+          }
+          }
+          `,
   });
 
   const { showToast } = useToast();
@@ -154,7 +155,26 @@ export const PublicResumePage = () => {
 
   const { user, resume } = data;
   const { personalInfo, experience, education, skills } = resume;
+  const template = resume.template || "classic";
 
+  const templateStyles = {
+  classic: {
+    container: "bg-white dark:bg-gray-900",
+    title: "text-gray-900 dark:text-white",
+    accent: "text-blue-500",
+  },
+  modern: {
+    container: "bg-gradient-to-br from-blue-50 to-white dark:from-gray-900 dark:to-black border-l-4 border-blue-500",
+    title: "text-blue-600 dark:text-blue-400 font-bold",
+    accent: "text-blue-600",
+  },
+  minimal: {
+    container: "bg-white dark:bg-black border border-gray-200 dark:border-gray-800",
+    title: "text-black dark:text-white font-light",
+    accent: "text-gray-500",
+  },
+} as const;
+const styles = templateStyles[template];
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-black py-12">
       {/* Кнопка печати */}
@@ -168,11 +188,10 @@ export const PublicResumePage = () => {
       </div>
       <div
         ref={resumeRef}
-        className="max-w-3xl mx-auto bg-white dark:bg-gray-900 rounded-lg shadow-lg p-8 border border-transparent dark:border-gray-800"
-      >
+        className={`max-w-3xl mx-auto rounded-lg shadow-lg p-8 ${styles.container}`}>
         {/* Шапка */}
         <div className="border-b border-gray-200 dark:border-gray-800 pb-6 mb-6">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+          <h1 className={`text-3xl font-bold mb-2 ${styles.title}`}>
             {personalInfo.fullName || user.name}
           </h1>
           <p className="text-lg text-gray-600 dark:text-gray-400 mb-4">
@@ -194,7 +213,7 @@ export const PublicResumePage = () => {
         {/* О себе */}
         {personalInfo.summary && (
           <section className="mb-8">
-            <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-3">
+            <h2 className={`text-xl font-semibold ${styles.accent} mb-3`}>
               О себе
             </h2>
             <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
@@ -206,7 +225,7 @@ export const PublicResumePage = () => {
         {/* Опыт работы */}
         {experience.length > 0 && (
           <section className="mb-8">
-            <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-4">
+            <h2 className={`text-xl font-semibold ${styles.accent} mb-3`}>
               Опыт работы
             </h2>
             <div className="space-y-6">
@@ -230,7 +249,7 @@ export const PublicResumePage = () => {
         {/* Образование */}
         {education.length > 0 && (
           <section className="mb-8">
-            <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-4">
+            <h2 className={`text-xl font-semibold ${styles.accent} mb-3`}>
               Образование
             </h2>
             <div className="space-y-4">
@@ -251,7 +270,7 @@ export const PublicResumePage = () => {
         {/* Навыки */}
         {skills.length > 0 && (
           <section>
-            <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-4">
+            <h2 className={`text-xl font-semibold ${styles.accent} mb-3`}>
               Навыки
             </h2>
             <div className="flex flex-wrap gap-2">

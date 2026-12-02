@@ -15,10 +15,16 @@ import {
   updateEducation,
   deleteResume,
   publishResume,
+  updateTemplate,
 } from "./resumeSlice";
+
 import { ResumePreview } from "./ResumePreview";
 import { ExperienceList } from "./ExperienceList";
-import type { ExperienceItem, EducationItem } from "./resumeSlice";
+import type {
+  ExperienceItem,
+  EducationItem,
+  TemplateOption,
+} from "./resumeSlice";
 import { Input, Textarea } from "../../components/ui/Input";
 import { Button } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
@@ -251,6 +257,18 @@ export const ResumeBuilderPage = () => {
               <option value="public">В каталоге</option>
             </select>
           )}
+          <select
+            value={resume.template}
+            onChange={(e) =>
+              dispatch(updateTemplate(e.target.value as TemplateOption))
+            }
+            className="text-sm px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-900 dark:border-gray-700 dark:text-white"
+            aria-label="Шаблон резюме"
+          >
+            <option value="classic">Classic</option>
+            <option value="modern">Modern</option>
+            <option value="minimal">Minimal</option>
+          </select>
 
           <Button variant="danger" onClick={() => setIsDeleteModalOpen(true)}>
             Удалить
@@ -448,7 +466,7 @@ export const ResumeBuilderPage = () => {
                   </div>
                 ))}
                 {resume.education.length === 0 && (
-                 <p className="text-gray-500 dark:text-gray-400 text-center py-8">
+                  <p className="text-gray-500 dark:text-gray-400 text-center py-8">
                     Пока нет образования. Нажмите "Добавить".
                   </p>
                 )}
@@ -479,7 +497,7 @@ export const ResumeBuilderPage = () => {
                     {skill}
                     <button
                       onClick={() => dispatch(removeSkill(skill))}
-                    className="text-blue-600 hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-100"
+                      className="text-blue-600 hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-100"
                     >
                       ×
                     </button>
@@ -522,7 +540,7 @@ export const ResumeBuilderPage = () => {
 
         {/* Правая панель */}
         <aside className="w-96 bg-gray-50 dark:bg-gray-950 border-l border-gray-200 dark:border-gray-800 p-6 overflow-y-auto">
-         <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">
+          <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-4">
             Предпросмотр
           </h3>
           <ResumePreview />
