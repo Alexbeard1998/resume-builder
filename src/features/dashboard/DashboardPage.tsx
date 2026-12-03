@@ -9,7 +9,11 @@ import { DashboardSkeleton } from "../../components/ui/Skeleton";
 import { deleteResume } from "../resume/resumeSlice";
 import { Modal } from "../../components/ui/Modal";
 import { withToast } from "../../utils/withToast";
-import { fetchInvitations } from "../invitations/invitationsSlice";
+import {
+  fetchInvitations,
+  fetchUnreadCount,
+  markAsRead,
+} from "../invitations/invitationsSlice";
 import { fetchAnalytics, fetchDailyViews } from "../analytics/analyticsSlice";
 import {
   LineChart,
@@ -27,9 +31,11 @@ export const DashboardPage = () => {
   const [activeTab, setActiveTab] = useState<"resumes" | "invitations">(
     "resumes",
   );
-  const { invitations, status: invStatus } = useAppSelector(
-    (state) => state.invitations,
-  );
+  const {
+    invitations,
+    status: invStatus,
+    unreadCount,
+  } = useAppSelector((state) => state.invitations);
   const { data: analytics } = useAppSelector((state) => state.analytics);
   const { dailyViews } = useAppSelector((state) => state.analytics);
 
@@ -44,6 +50,7 @@ export const DashboardPage = () => {
       dispatch(fetchInvitations());
       dispatch(fetchAnalytics());
       dispatch(fetchDailyViews());
+      dispatch(fetchUnreadCount());
     }
   }, [user?.id, dispatch]);
 
@@ -96,6 +103,23 @@ export const DashboardPage = () => {
             <span className="text-gray-600 dark:text-gray-400">
               {user?.email}
             </span>
+            <button
+              onClick={() => {
+                setActiveTab("invitations");
+                invitations
+                  .filter((inv) => !inv.isRead)
+                  .forEach((inv) => dispatch(markAsRead(inv.id)));
+              }}
+              className="relative p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
+              aria-label="Приглашения"
+            >
+              🔔
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </button>
             <Button variant="danger" size="sm" onClick={handleLogout}>
               Выйти
             </Button>
@@ -117,7 +141,12 @@ export const DashboardPage = () => {
             Мои резюме
           </button>
           <button
-            onClick={() => setActiveTab("invitations")}
+            onClick={() => {
+              setActiveTab("invitations");
+              invitations
+                .filter((inv) => !inv.isRead)
+                .forEach((inv) => dispatch(markAsRead(inv.id)));
+            }}
             className={`pb-2 px-1 ${
               activeTab === "invitations"
                 ? "border-b-2 border-blue-500 text-blue-500"

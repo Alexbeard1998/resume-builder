@@ -43,6 +43,7 @@ model Invitation {
   message    String
   hrName     String
   hrEmail    String
+  isRead     Boolean  @default(false) 
   resumeId   String
   resume     Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
   createdAt  DateTime @default(now())

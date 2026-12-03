@@ -1,4 +1,5 @@
 ![Render](https://img.shields.io/badge/Render-Live-brightgreen?logo=render&style=for-the-badge)
+![CI](https://github.com/Alexbeard1998/resume-builder/actions/workflows/ci.yml/badge.svg)
 
 # Resume Builder
 
@@ -11,12 +12,12 @@ Full-stack приложение для создания, редактирова�
 ### Frontend
 - React 18 + Vite
 - TypeScript
-- Redux Toolkit
+- Redux Toolkit (6 slices: auth, resume, dashboard, explore, invitations, analytics)
 - React Router (lazy loading + Suspense)
-- Tailwind CSS v4
+- Tailwind CSS v4 (через `@theme` в CSS, без `tailwind.config.js`)
 - Recharts (графики)
 - Supabase Auth (Google OAuth)
-- react-to-print (PDF-экспорт)
+- react-to-print (PDF-экспорт через системную печать)
 
 ### Backend
 - Node.js + Express
@@ -30,6 +31,7 @@ Full-stack приложение для создания, редактирова�
 - Vercel (frontend)
 - Render (backend)
 - Supabase (database)
+- GitHub Actions (CI/CD)
 
 ## Возможности
 
@@ -37,6 +39,7 @@ Full-stack приложение для создания, редактирова�
 - 🔑 Вход через Google (OAuth через Supabase Auth)
 - 📝 CRUD резюме (личные данные, опыт, образование, навыки)
 - 🎨 Живой предпросмотр
+- 🖼️ **Три шаблона резюме** (classic / modern / minimal) — применяются в редакторе и на публичной странице
 - 🌓 Тёмная и светлая тема (IBM Plex Mono, «мокрый асфальт» + аквамарин)
 - 🔄 Drag & Drop для сортировки опыта
 - 💾 Автосохранение (debounce 1.5 сек)
@@ -45,9 +48,11 @@ Full-stack приложение для создания, редактирова�
 - 🔍 Каталог публичных резюме (поиск, фильтры по локации, сортировка, пагинация)
 - 📄 Экспорт резюме в PDF (через системную печать)
 - 📩 Приглашения на собеседование (HR оставляет контакты и сообщение → автор получает email и видит в дашборде)
+- 🔔 **In-app уведомления** — колокольчик с бейджем непрочитанных приглашений в шапке дашборда
 - 📊 Аналитика (просмотры, приглашения, статистика по каждому резюме, график за 7 дней)
 - 🔒 Хеширование паролей (bcrypt)
-- ✅ Покрытие тестами (Vitest + RTL) — **99 тестов**
+- ✅ Покрытие тестами (Vitest + RTL) — **102 теста**
+- ⚙️ **CI/CD** через GitHub Actions (проверка типов, тесты, сборка, `prisma generate`)
 
 ## Скриншоты
 
@@ -144,16 +149,17 @@ npm run build
 ### Структура проекта
 ```text
 resume-builder/
+├── .github/workflows/ci.yml      # CI: типы, тесты, сборка, prisma generate
 ├── src/                          # Frontend
 │   ├── app/                      # Store, router, hooks, lazyPages
 │   ├── components/               # UI-компоненты (Input, Button, Modal, Toast, Skeleton)
 │   ├── features/                 # Redux-слайсы + страницы по фичам
 │   │   ├── auth/                 # Логин, регистрация, OAuth callback
 │   │   ├── dashboard/            # Дашборд, список резюме, приглашения
-│   │   ├── resume/               # Редактор резюме, preview, drag&drop
+│   │   ├── resume/               # Редактор резюме, preview, drag&drop, шаблоны
 │   │   ├── explore/              # Каталог публичных резюме
 │   │   ├── public/               # Публичная страница /view/:username
-│   │   ├── invitations/          # Приглашения на собеседование
+│   │   ├── invitations/          # Приглашения + непрочитанные
 │   │   └── analytics/            # Аналитика (просмотры, графики)
 │   ├── api/                      # HTTP-клиент (fetch + JWT + AbortController)
 │   ├── hooks/                    # Кастомные хуки

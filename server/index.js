@@ -676,6 +676,55 @@ app.get("/api/invitations", authMiddleware, async (req, res) => {
   }
 });
 
+// Количество непрочитанных приглашений
+app.get('/api/invitations/unread-count', authMiddleware, async (req, res) => {
+  try {
+    const resumes = await prisma.resume.findMany({
+      where: { userId: req.userId },
+      select: { id: true },
+    });
+    const resumeIds = resumes.map((r) => r.id);
+
+    const count = await prisma.invitation.count({
+      where: {
+        resumeId: { in: resumeIds },
+        isRead: false,
+      },
+    });
+
+    res.json({ count });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Ошибка сервера' });
+  }
+});
+
+// Пометить приглашение прочитанным
+app.patch('/api/invitations/:id/read', authMiddleware, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const invitation = await prisma.invitation.findUnique({
+      where: { id },
+      include: { resume: { select: { userId: true } } },
+    });
+
+    if (!invitation || invitation.resume.userId !== req.userId) {
+      return res.status(403).json({ error: 'Доступ запрещён' });
+    }
+
+    await prisma.invitation.update({
+      where: { id },
+      data: { isRead: true },
+    });
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Ошибка сервера' });
+  }
+});
+
 // Получение статистики для текущего пользователя
 app.get("/api/analytics", authMiddleware, async (req, res) => {
   try {

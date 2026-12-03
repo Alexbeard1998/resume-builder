@@ -235,24 +235,36 @@ export const api = {
   },
 
   async getInvitations() {
-  const res = await fetchWithAuth(`${API_URL}/invitations`);
-  return handleResponse(res);
-},
+    const res = await fetchWithAuth(`${API_URL}/invitations`);
+    return handleResponse(res);
+  },
 
-// async trackResumeView(resumeId: string) {
-//   const res = await fetch(`${API_URL}/public/resume/${resumeId}/view`, {
-//     method: "POST",
-//   });
-//   return handleResponse(res);
-// },
+  async getUnreadInvitationsCount() {
+    const res = await fetchWithAuth(`${API_URL}/invitations/unread-count`);
+    return handleResponse(res);
+  },
 
-async getAnalytics() {
-  const res = await fetchWithAuth(`${API_URL}/analytics`);
-  return handleResponse(res);
-},
+  async markInvitationRead(id: string) {
+    const res = await fetchWithAuth(`${API_URL}/invitations/${id}/read`, {
+      method: "PATCH",
+    });
+    return handleResponse(res);
+  },
 
-async getDailyViews() {
-  const res = await fetchWithAuth(`${API_URL}/analytics/daily-views`);
-  return handleResponse(res);
-},
+  // async trackResumeView(resumeId: string) {
+  //   const res = await fetch(`${API_URL}/public/resume/${resumeId}/view`, {
+  //     method: "POST",
+  //   });
+  //   return handleResponse(res);
+  // },
+
+  async getAnalytics() {
+    const res = await fetchWithAuth(`${API_URL}/analytics`);
+    return handleResponse(res);
+  },
+
+  async getDailyViews() {
+    const res = await fetchWithAuth(`${API_URL}/analytics/daily-views`);
+    return handleResponse(res);
+  },
 };

@@ -9,6 +9,7 @@ export interface Invitation {
   hrEmail: string;
   createdAt: string;
   resumeId: string;
+  isRead: boolean;
   resume: {
     title: string;
   };
@@ -16,12 +17,14 @@ export interface Invitation {
 
 interface InvitationsState {
   invitations: Invitation[];
+  unreadCount: number;
   status: "idle" | "loading" | "succeeded" | "failed";
   error: string | null;
 }
 
 const initialState: InvitationsState = {
   invitations: [],
+  unreadCount: 0,
   status: "idle",
   error: null,
 };
@@ -31,7 +34,22 @@ export const fetchInvitations = createAsyncThunk(
   "invitations/fetch",
   async () => {
     return api.getInvitations();
-  }
+  },
+);
+
+export const fetchUnreadCount = createAsyncThunk(
+  "invitations/fetchUnreadCount",
+  async () => {
+    return api.getUnreadInvitationsCount();
+  },
+);
+
+export const markAsRead = createAsyncThunk(
+  "invitations/markAsRead",
+  async (id: string) => {
+    await api.markInvitationRead(id);
+    return id;
+  },
 );
 
 const invitationsSlice = createSlice({
@@ -51,6 +69,14 @@ const invitationsSlice = createSlice({
       .addCase(fetchInvitations.rejected, (state, action) => {
         state.status = "failed";
         state.error = action.error.message || "Ошибка загрузки";
+      })
+      .addCase(fetchUnreadCount.fulfilled, (state, action) => {
+        state.unreadCount = action.payload.count;
+      })
+      .addCase(markAsRead.fulfilled, (state, action) => {
+        const inv = state.invitations.find((i) => i.id === action.payload);
+        if (inv) inv.isRead = true;
+        if (state.unreadCount > 0) state.unreadCount -= 1;
       });
   },
 });
