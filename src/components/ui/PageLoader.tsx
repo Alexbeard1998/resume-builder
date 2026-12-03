@@ -1,10 +1,35 @@
 export const PageLoader = () => {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-black">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4" />
-        <p className="text-gray-500 dark:text-gray-400">Загрузка...</p>
+    <div
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: "#38383e",
+      }}
+    >
+      <div style={{ textAlign: "center" }}>
+        <div
+          style={{
+            width: "48px",
+            height: "48px",
+            border: "3px solid #e5e7eb",
+            borderTopColor: "#2DD4BF",
+            borderRadius: "50%",
+            animation: "page-loader-spin 1s linear infinite",
+            margin: "0 auto 16px",
+          }}
+        />
+        <p style={{ color: "#6b7280", fontFamily: "IBM Plex Mono, monospace" }}>
+          Загрузка...
+        </p>
       </div>
+      <style>{`
+        @keyframes page-loader-spin {
+          to { transform: rotate(360deg); }
+        }
+      `}</style>
     </div>
   );
 };
