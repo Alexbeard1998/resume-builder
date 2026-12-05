@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "../../components/ui/Button";
 import { useToast } from "../../components/ui/ToastContext";
 import { DashboardSkeleton } from "../../components/ui/Skeleton";
-import { deleteResume } from "../resume/resumeSlice";
+import { deleteResume, importResume } from "../resume/resumeSlice";
 import { Modal } from "../../components/ui/Modal";
 import { withToast } from "../../utils/withToast";
 import {
@@ -24,6 +24,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { api } from "../../api/client";
 
 export const DashboardPage = () => {
   const { user } = useAppSelector((state) => state.auth);
@@ -43,6 +44,34 @@ export const DashboardPage = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { showToast } = useToast();
+
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [isImporting, setIsImporting] = useState(false);
+
+  const handleImport = async () => {
+    if (!importFile) {
+      showToast("Выберите файл", "error");
+      return;
+    }
+
+    setIsImporting(true);
+    try {
+      const text = await importFile.text();
+      const data = JSON.parse(text);
+
+      await dispatch(importResume(data)).unwrap();
+      showToast("Резюме импортировано", "success");
+      setIsImportModalOpen(false);
+      setImportFile(null);
+      dispatch(fetchResumes());
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Ошибка импорта";
+      showToast(message, "error");
+    } finally {
+      setIsImporting(false);
+    }
+  };
 
   useEffect(() => {
     if (user?.id) {
@@ -295,6 +324,12 @@ export const DashboardPage = () => {
                 <Button onClick={() => navigate("/builder")}>
                   + Создать резюме
                 </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => setIsImportModalOpen(true)}
+                >
+                  Импорт
+                </Button>
               </div>
 
               {/* Сетка резюме */}
@@ -374,6 +409,31 @@ export const DashboardPage = () => {
                         >
                           Удалить
                         </button>
+                        <button
+                          onClick={async () => {
+                            try {
+                              const data = await api.exportResume(resume.id);
+                              const blob = new Blob(
+                                [JSON.stringify(data, null, 2)],
+                                {
+                                  type: "application/json",
+                                },
+                              );
+                              const url = URL.createObjectURL(blob);
+                              const a = document.createElement("a");
+                              a.href = url;
+                              a.download = `resume-${resume.id}.json`;
+                              a.click();
+                              URL.revokeObjectURL(url);
+                              showToast("Резюме экспортировано", "success");
+                            } catch {
+                              showToast("Ошибка экспорта", "error");
+                            }
+                          }}
+                          className="text-purple-500 hover:text-purple-700 text-sm font-medium"
+                        >
+                          Экспорт
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -443,6 +503,36 @@ export const DashboardPage = () => {
         <p className="text-gray-600 dark:text-gray-400">
           Это действие нельзя отменить. Резюме будет удалено навсегда.
         </p>
+      </Modal>
+      <Modal
+        isOpen={isImportModalOpen}
+        onClose={() => {
+          setIsImportModalOpen(false);
+          setImportFile(null);
+        }}
+        title="Импорт резюме"
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setIsImportModalOpen(false)}>
+              Отмена
+            </Button>
+            <Button onClick={handleImport} isLoading={isImporting}>
+              Импортировать
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-3">
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Выберите JSON-файл, экспортированный из Resume Builder.
+          </p>
+          <input
+            type="file"
+            accept="application/json,.json"
+            onChange={(e) => setImportFile(e.target.files?.[0] || null)}
+            className="block w-full text-sm text-gray-500 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-500 file:text-white hover:file:bg-blue-600"
+          />
+        </div>
       </Modal>
     </div>
   );

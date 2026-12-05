@@ -394,7 +394,7 @@ app.get("/api/public/resume/:username", async (req, res) => {
       resume: {
         id: resume.id,
         title: resume.title,
-        template: resume.template, 
+        template: resume.template,
         personalInfo: JSON.parse(resume.personalInfo),
         experience: JSON.parse(resume.experience),
         education: JSON.parse(resume.education),
@@ -453,7 +453,7 @@ app.get("/api/resumes/:id", authMiddleware, async (req, res) => {
     res.json({
       ...resume,
       status: resume.status,
-      template: resume.template, 
+      template: resume.template,
       personalInfo: JSON.parse(resume.personalInfo),
       experience: JSON.parse(resume.experience),
       education: JSON.parse(resume.education),
@@ -465,16 +465,60 @@ app.get("/api/resumes/:id", authMiddleware, async (req, res) => {
   }
 });
 
+// Экспорт резюме в JSON
+app.get("/api/resumes/:id/export", authMiddleware, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const resume = await prisma.resume.findUnique({
+      where: { id },
+    });
+
+    if (!resume || resume.userId !== req.userId) {
+      return res.status(403).json({ error: "Доступ запрещён" });
+    }
+
+    const exportData = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      title: resume.title,
+      template: resume.template,
+      status: resume.status,
+      personalInfo: JSON.parse(resume.personalInfo),
+      experience: JSON.parse(resume.experience),
+      education: JSON.parse(resume.education),
+      skills: JSON.parse(resume.skills),
+    };
+
+    res.setHeader("Content-Type", "application/json");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="resume-${resume.id}.json"`,
+    );
+    res.json(exportData);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Ошибка сервера" });
+  }
+});
+
 // Создание резюме
 app.post("/api/resumes", authMiddleware, async (req, res) => {
   try {
-    const { title, personalInfo, experience, education, skills, status,template } =
-      req.body;
+    const {
+      title,
+      personalInfo,
+      experience,
+      education,
+      skills,
+      status,
+      template,
+    } = req.body;
 
     const resume = await prisma.resume.create({
       data: {
         title,
-        template: template || 'classic',
+        template: template || "classic",
         fullName: personalInfo.fullName || "",
         location: personalInfo.location || "",
         personalInfo: JSON.stringify(personalInfo),
@@ -492,12 +536,59 @@ app.post("/api/resumes", authMiddleware, async (req, res) => {
     res.status(500).json({ error: "Ошибка сервера" });
   }
 });
+
+// Импорт резюме из JSON
+app.post("/api/resumes/import", authMiddleware, async (req, res) => {
+  try {
+    const { title, template, personalInfo, experience, education, skills } =
+      req.body;
+
+    // Валидация
+    if (
+      !title ||
+      !personalInfo ||
+      !Array.isArray(experience) ||
+      !Array.isArray(education) ||
+      !Array.isArray(skills)
+    ) {
+      return res.status(400).json({ error: "Неверный формат JSON" });
+    }
+
+    const resume = await prisma.resume.create({
+      data: {
+        title: `${title} (импорт)`,
+        template: template || "classic",
+        fullName: personalInfo.fullName || "",
+        location: personalInfo.location || "",
+        personalInfo: JSON.stringify(personalInfo),
+        experience: JSON.stringify(experience),
+        education: JSON.stringify(education),
+        skills: JSON.stringify(skills),
+        status: "draft",
+        userId: req.userId,
+      },
+    });
+
+    res.json(resume);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Ошибка сервера" });
+  }
+});
+
 // Обновление резюме
 app.put("/api/resumes/:id", authMiddleware, async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, personalInfo, experience, education, skills, status, template } =
-      req.body;
+    const {
+      title,
+      personalInfo,
+      experience,
+      education,
+      skills,
+      status,
+      template,
+    } = req.body;
 
     // Проверяем владельца
     const existingResume = await prisma.resume.findUnique({ where: { id } });
@@ -510,7 +601,7 @@ app.put("/api/resumes/:id", authMiddleware, async (req, res) => {
       where: { id },
       data: {
         title,
-        template: template || existingResume.template, 
+        template: template || existingResume.template,
         fullName: personalInfo.fullName || "",
         location: personalInfo.location || "",
         personalInfo: JSON.stringify(personalInfo),
@@ -529,7 +620,6 @@ app.put("/api/resumes/:id", authMiddleware, async (req, res) => {
 });
 
 // Изменение статуса резюме (публикация/снятие с публикации)
-
 app.patch("/api/resumes/:id/publish", authMiddleware, async (req, res) => {
   try {
     const { id } = req.params;
@@ -677,7 +767,7 @@ app.get("/api/invitations", authMiddleware, async (req, res) => {
 });
 
 // Количество непрочитанных приглашений
-app.get('/api/invitations/unread-count', authMiddleware, async (req, res) => {
+app.get("/api/invitations/unread-count", authMiddleware, async (req, res) => {
   try {
     const resumes = await prisma.resume.findMany({
       where: { userId: req.userId },
@@ -695,12 +785,12 @@ app.get('/api/invitations/unread-count', authMiddleware, async (req, res) => {
     res.json({ count });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Ошибка сервера' });
+    res.status(500).json({ error: "Ошибка сервера" });
   }
 });
 
 // Пометить приглашение прочитанным
-app.patch('/api/invitations/:id/read', authMiddleware, async (req, res) => {
+app.patch("/api/invitations/:id/read", authMiddleware, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -710,7 +800,7 @@ app.patch('/api/invitations/:id/read', authMiddleware, async (req, res) => {
     });
 
     if (!invitation || invitation.resume.userId !== req.userId) {
-      return res.status(403).json({ error: 'Доступ запрещён' });
+      return res.status(403).json({ error: "Доступ запрещён" });
     }
 
     await prisma.invitation.update({
@@ -721,7 +811,7 @@ app.patch('/api/invitations/:id/read', authMiddleware, async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Ошибка сервера' });
+    res.status(500).json({ error: "Ошибка сервера" });
   }
 });
 
@@ -771,7 +861,7 @@ app.get("/api/analytics", authMiddleware, async (req, res) => {
 });
 
 // Статистика просмотров по дням (за последние 7 дней)
-app.get('/api/analytics/daily-views', authMiddleware, async (req, res) => {
+app.get("/api/analytics/daily-views", authMiddleware, async (req, res) => {
   try {
     const resumes = await prisma.resume.findMany({
       where: { userId: req.userId },
@@ -796,12 +886,12 @@ app.get('/api/analytics/daily-views', authMiddleware, async (req, res) => {
     for (let i = 6; i >= 0; i--) {
       const date = new Date();
       date.setDate(date.getDate() - i);
-      const day = date.toISOString().split('T')[0];
+      const day = date.toISOString().split("T")[0];
       viewsByDay[day] = 0;
     }
 
     views.forEach((view) => {
-      const day = view.createdAt.toISOString().split('T')[0];
+      const day = view.createdAt.toISOString().split("T")[0];
       if (viewsByDay[day] !== undefined) {
         viewsByDay[day]++;
       }
@@ -816,7 +906,7 @@ app.get('/api/analytics/daily-views', authMiddleware, async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Ошибка сервера' });
+    res.status(500).json({ error: "Ошибка сервера" });
   }
 });
 

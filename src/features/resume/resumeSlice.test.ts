@@ -12,8 +12,16 @@ import resumeReducer, {
   removeExperience,
   reorderExperience,
   resetResume,
+  importResume
 } from "./resumeSlice";
 import type { ExperienceItem, EducationItem } from "./resumeSlice";
+
+// ===== MOCK api =====
+vi.mock("../../api/client", () => ({
+  api: {
+    importResume: vi.fn(),
+  },
+}));
 
 // ===== Фабрика начального состояния для тестов =====
 // Используем фабрику, чтобы каждый тест получал СВЕЖИЙ объект
@@ -363,6 +371,39 @@ describe("resumeSlice", () => {
       // Проверяем, что исходный объект не изменился
       expect(state).toEqual(stateSnapshot);
     });
+  });
+});
+describe("importResume", () => {
+  it("fulfilled должен загрузить импортированное резюме в state", () => {
+    const state = createTestState();
+
+    const payload = {
+      id: "new-id",
+      title: "Импортированное (импорт)",
+      template: "modern",
+      personalInfo: JSON.stringify({
+        fullName: "Иван",
+        email: "ivan@test.com",
+        phone: "",
+        location: "",
+        summary: "",
+      }),
+      experience: JSON.stringify([]),
+      education: JSON.stringify([]),
+      skills: JSON.stringify(["React"]),
+      status: "draft",
+    };
+
+    const newState = resumeReducer(
+      state,
+      importResume.fulfilled(payload, "", {})
+    );
+
+    expect(newState.id).toBe("new-id");
+    expect(newState.title).toBe("Импортированное (импорт)");
+    expect(newState.template).toBe("modern");
+    expect(newState.skills).toEqual(["React"]);
+    expect(newState.isDirty).toBe(false);
   });
 });
 

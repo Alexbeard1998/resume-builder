@@ -147,6 +147,13 @@ export const saveResume = createAsyncThunk(
   },
 );
 
+export const importResume = createAsyncThunk(
+  "resume/import",
+  async (data: any) => {
+    return api.importResume(data);
+  },
+);
+
 // Удаление резюме
 export const deleteResume = createAsyncThunk(
   "resume/delete",
@@ -377,6 +384,18 @@ const resumeSlice = createSlice({
       })
       .addCase(publishResume.rejected, (state, action) => {
         state.error = action.error.message || "Ошибка публикации";
+      })
+      .addCase(importResume.fulfilled, (state, action) => {
+        state.id = action.payload.id;
+        state.title = action.payload.title;
+        state.template = action.payload.template || "classic";
+        state.personalInfo = JSON.parse(action.payload.personalInfo);
+        state.experience = JSON.parse(action.payload.experience);
+        state.education = JSON.parse(action.payload.education);
+        state.skills = JSON.parse(action.payload.skills);
+        state.publishStatus = action.payload.status || "draft";
+        state.loadingStatus = "succeeded";
+        state.isDirty = false;
       });
   },
 });
@@ -396,6 +415,7 @@ export const {
   resetResume,
   reorderExperience,
   updateTemplate,
+  
 } = resumeSlice.actions;
 
 export default resumeSlice.reducer;

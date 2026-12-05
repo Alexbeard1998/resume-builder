@@ -134,6 +134,20 @@ export const api = {
     return handleResponse(res);
   },
 
+  async exportResume(id: string) {
+    const res = await fetchWithAuth(`${API_URL}/resumes/${id}/export`);
+    return handleResponse(res);
+  },
+
+  async importResume(data: any) {
+    const res = await fetchWithAuth(`${API_URL}/resumes/import`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    return handleResponse(res);
+  },
+
   async createResume(data: any) {
     const res = await fetchWithAuth(`${API_URL}/resumes`, {
       method: "POST",
