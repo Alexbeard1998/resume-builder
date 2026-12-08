@@ -25,6 +25,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { api } from "../../api/client";
+import { QRCodeBlock } from "../../components/ui/QRCodeBlock";
 
 export const DashboardPage = () => {
   const { user } = useAppSelector((state) => state.auth);
@@ -436,6 +437,7 @@ export const DashboardPage = () => {
                         </button>
                       </div>
                     </div>
+                    
                   </div>
                 ))}
               </div>

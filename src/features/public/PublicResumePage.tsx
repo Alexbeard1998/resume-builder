@@ -6,6 +6,7 @@ import { useToast } from "../../components/ui/ToastContext";
 import { Modal } from "../../components/ui/Modal";
 import { Input, Textarea } from "../../components/ui/Input";
 import { Button } from "../../components/ui/Button";
+import { QRCodeBlock } from "../../components/ui/QRCodeBlock";
 
 interface PublicResumeData {
   user: {
@@ -158,23 +159,25 @@ export const PublicResumePage = () => {
   const template = resume.template || "classic";
 
   const templateStyles = {
-  classic: {
-    container: "bg-white dark:bg-gray-900",
-    title: "text-gray-900 dark:text-white",
-    accent: "text-blue-500",
-  },
-  modern: {
-    container: "bg-gradient-to-br from-blue-50 to-white dark:from-gray-900 dark:to-black border-l-4 border-blue-500",
-    title: "text-blue-600 dark:text-blue-400 font-bold",
-    accent: "text-blue-600",
-  },
-  minimal: {
-    container: "bg-white dark:bg-black border border-gray-200 dark:border-gray-800",
-    title: "text-black dark:text-white font-light",
-    accent: "text-gray-500",
-  },
-} as const;
-const styles = templateStyles[template];
+    classic: {
+      container: "bg-white dark:bg-gray-900",
+      title: "text-gray-900 dark:text-white",
+      accent: "text-blue-500",
+    },
+    modern: {
+      container:
+        "bg-gradient-to-br from-blue-50 to-white dark:from-gray-900 dark:to-black border-l-4 border-blue-500",
+      title: "text-blue-600 dark:text-blue-400 font-bold",
+      accent: "text-blue-600",
+    },
+    minimal: {
+      container:
+        "bg-white dark:bg-black border border-gray-200 dark:border-gray-800",
+      title: "text-black dark:text-white font-light",
+      accent: "text-gray-500",
+    },
+  } as const;
+  const styles = templateStyles[template];
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-black py-12">
       {/* Кнопка печати */}
@@ -188,26 +191,39 @@ const styles = templateStyles[template];
       </div>
       <div
         ref={resumeRef}
-        className={`max-w-3xl mx-auto rounded-lg shadow-lg p-8 ${styles.container}`}>
+        className={`max-w-3xl mx-auto rounded-lg shadow-lg p-8 ${styles.container}`}
+      >
         {/* Шапка */}
         <div className="border-b border-gray-200 dark:border-gray-800 pb-6 mb-6">
-          <h1 className={`text-3xl font-bold mb-2 ${styles.title}`}>
-            {personalInfo.fullName || user.name}
-          </h1>
-          <p className="text-lg text-gray-600 dark:text-gray-400 mb-4">
-            {resume.title}
-          </p>
-          <div className="flex flex-wrap gap-4 text-sm text-gray-500 dark:text-gray-400">
-            {personalInfo.email && <span>✉️ {personalInfo.email}</span>}
-            {personalInfo.phone && <span>📱 {personalInfo.phone}</span>}
-            {personalInfo.location && <span>📍 {personalInfo.location}</span>}
+          <div className="flex flex-col md:flex-row md:justify-between md:items-start gap-6">
+            {/* Левая часть — информация */}
+            <div className="flex-1">
+              <h1 className={`text-3xl font-bold mb-2 ${styles.title}`}>
+                {personalInfo.fullName || user.name}
+              </h1>
+              <p className="text-lg text-gray-600 dark:text-gray-400 mb-4">
+                {resume.title}
+              </p>
+              <div className="flex flex-wrap gap-4 text-sm text-gray-500 dark:text-gray-400">
+                {personalInfo.email && <span>✉️ {personalInfo.email}</span>}
+                {personalInfo.phone && <span>📱 {personalInfo.phone}</span>}
+                {personalInfo.location && (
+                  <span>📍 {personalInfo.location}</span>
+                )}
+              </div>
+              <button
+                onClick={() => setIsInviteModalOpen(true)}
+                className="mt-4 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+              >
+                📩 Пригласить на собеседование
+              </button>
+            </div>
+
+            {/* Правая часть — QR */}
+            <div className="flex-shrink-0 md:ml-4">
+              <QRCodeBlock url={window.location.href} size={128} />
+            </div>
           </div>
-          <button
-            onClick={() => setIsInviteModalOpen(true)}
-            className="mt-4 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
-          >
-            📩 Пригласить на собеседование
-          </button>
         </div>
 
         {/* О себе */}

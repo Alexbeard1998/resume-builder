@@ -39,11 +39,10 @@ export const AuthCallbackPage = () => {
         if (!email) throw new Error("Email не найден");
 
         // Отправляем на бэкенд
-        const response = await api.oauthLogin({
-          email,
-          name,
-          provider: "google",
-        });
+        const provider =
+          session.user.app_metadata.provider === "github" ? "github" : "google";
+
+        const response = await api.oauthLogin({ email, name, provider });
 
         localStorage.setItem("accessToken", response.accessToken);
         localStorage.setItem("refreshToken", response.refreshToken);
