@@ -6,7 +6,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { Button } from "../../components/ui/Button";
 import { useToast } from "../../components/ui/ToastContext";
 import { DashboardSkeleton } from "../../components/ui/Skeleton";
-import { deleteResume, importResume } from "../resume/resumeSlice";
+import {
+  deleteResume,
+  importResume,
+  setPrimaryResume,
+} from "../resume/resumeSlice";
 import { Modal } from "../../components/ui/Modal";
 import { withToast } from "../../utils/withToast";
 import {
@@ -356,6 +360,11 @@ export const DashboardPage = () => {
                           В каталоге
                         </span>
                       )}
+                      {resume.isPrimary && (
+                        <span className="px-2 py-1 bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 text-xs rounded whitespace-nowrap">
+                          ⭐ Основное
+                        </span>
+                      )}
                     </div>
 
                     {/* Дата */}
@@ -402,7 +411,6 @@ export const DashboardPage = () => {
                             Поделиться
                           </button>
                         )}
-
                         <button
                           onClick={() => setResumeToDelete(resume.id)}
                           className="text-red-500 hover:text-red-700 text-sm font-medium"
@@ -434,9 +442,28 @@ export const DashboardPage = () => {
                         >
                           Экспорт
                         </button>
+                        {!resume.isPrimary && resume.status !== "draft" && (
+                          <button
+                            onClick={async () => {
+                              try {
+                                await dispatch(
+                                  setPrimaryResume(resume.id),
+                                ).unwrap();
+                                showToast(
+                                  "Резюме назначено основным",
+                                  "success",
+                                );
+                              } catch {
+                                showToast("Ошибка", "error");
+                              }
+                            }}
+                            className="text-pink-500 hover:text-purple-700 text-sm font-medium"
+                          >
+                            Сделать основным
+                          </button>
+                        )}
                       </div>
                     </div>
-                    
                   </div>
                 ))}
               </div>

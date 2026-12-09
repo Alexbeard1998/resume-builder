@@ -1,6 +1,10 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { api } from "../../api/client";
-import { deleteResume, publishResume } from "../resume/resumeSlice";
+import {
+  deleteResume,
+  publishResume,
+  setPrimaryResume,
+} from "../resume/resumeSlice";
 
 // ===== ТИПЫ =====
 // ResumeSummary — краткая информация для дашборда.
@@ -11,6 +15,7 @@ interface ResumeSummary {
   status: "draft" | "published" | "public";
   updatedAt: string;
   createdAt: string;
+  isPrimary: boolean;
 }
 
 interface DashboardState {
@@ -33,10 +38,8 @@ export const fetchResumes = createAsyncThunk(
   "dashboard/fetchResumes",
   async () => {
     return api.getResumes();
-  }
+  },
 );
-
-
 
 // ===== СЛАЙС =====
 const dashboardSlice = createSlice({
@@ -67,7 +70,7 @@ const dashboardSlice = createSlice({
       .addCase(deleteResume.fulfilled, (state, action) => {
         // Убираем резюме из списка по ID
         state.resumes = state.resumes.filter(
-          (resume) => resume.id !== action.payload
+          (resume) => resume.id !== action.payload,
         );
       })
       .addCase(deleteResume.rejected, (state, action) => {
@@ -84,6 +87,12 @@ const dashboardSlice = createSlice({
       })
       .addCase(publishResume.rejected, (state, action) => {
         state.error = action.error.message || "Ошибка публикации";
+      })
+
+      .addCase(setPrimaryResume.fulfilled, (state, action) => {
+        state.resumes.forEach((r) => {
+          r.isPrimary = r.id === action.payload;
+        });
       });
   },
 });

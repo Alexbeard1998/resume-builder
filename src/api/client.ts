@@ -182,6 +182,13 @@ export const api = {
     return handleResponse(res);
   },
 
+  async setPrimaryResume(id: string) {
+    const res = await fetchWithAuth(`${API_URL}/resumes/${id}/set-primary`, {
+      method: "PATCH",
+    });
+    return handleResponse(res);
+  },
+
   async getPublicResumes(
     page = 1,
     limit = 12,

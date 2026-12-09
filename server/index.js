@@ -354,7 +354,10 @@ app.get("/api/public/resume/:username", async (req, res) => {
           where: {
             status: { in: ["published", "public"] },
           },
-          orderBy: { updatedAt: "desc" },
+          orderBy: [
+            { isPrimary: "desc" },
+            { updatedAt: "desc" }, 
+          ],
           take: 1,
         },
       },
@@ -515,10 +518,16 @@ app.post("/api/resumes", authMiddleware, async (req, res) => {
       template,
     } = req.body;
 
+    const existingResumesCount = await prisma.resume.count({
+      where: { userId: req.userId },
+    });
+    const isPrimary = existingResumesCount === 0;
+
     const resume = await prisma.resume.create({
       data: {
         title,
         template: template || "classic",
+        isPrimary,
         fullName: personalInfo.fullName || "",
         location: personalInfo.location || "",
         personalInfo: JSON.stringify(personalInfo),
@@ -646,23 +655,67 @@ app.patch("/api/resumes/:id/publish", authMiddleware, async (req, res) => {
   }
 });
 
-// Удаление резюме
-app.delete("/api/resumes/:id", authMiddleware, async (req, res) => {
+// Сделать резюме основным
+app.patch("/api/resumes/:id/set-primary", authMiddleware, async (req, res) => {
   try {
     const { id } = req.params;
 
     const existingResume = await prisma.resume.findUnique({ where: { id } });
-
     if (!existingResume || existingResume.userId !== req.userId) {
       return res.status(403).json({ error: "Доступ запрещён" });
     }
-
-    await prisma.resume.delete({ where: { id } });
+    await prisma.$transaction([
+      prisma.resume.updateMany({
+        where: { userId: req.userId },
+        data: { isPrimary: false },
+      }),
+      prisma.resume.update({
+        where: { id },
+        data: { isPrimary: true },
+      }),
+    ]);
 
     res.json({ success: true });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Ошибка сервера" });
+  }
+});
+
+// Удаление резюме
+// Удаление резюме
+app.delete('/api/resumes/:id', authMiddleware, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const existingResume = await prisma.resume.findUnique({ where: { id } });
+    
+    if (!existingResume || existingResume.userId !== req.userId) {
+      return res.status(403).json({ error: 'Доступ запрещён' });
+    }
+
+    // Удаляем резюме
+    await prisma.resume.delete({ where: { id } });
+
+    // Если удалили основное резюме — назначаем новое основное (если остались другие)
+    if (existingResume.isPrimary) {
+      const nextResume = await prisma.resume.findFirst({
+        where: { userId: req.userId }, // Ищем любое оставшееся резюме
+        orderBy: { updatedAt: 'desc' },
+      });
+
+      if (nextResume) {
+        await prisma.resume.update({
+          where: { id: nextResume.id },
+          data: { isPrimary: true },
+        });
+      }
+    }
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Ошибка сервера' });
   }
 });
 

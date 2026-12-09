@@ -177,6 +177,14 @@ export const publishResume = createAsyncThunk(
   },
 );
 
+export const setPrimaryResume = createAsyncThunk(
+  "resume/setPrimary",
+  async (id: string) => {
+    await api.setPrimaryResume(id);
+    return id;
+  },
+);
+
 // ===== СЛАЙС =====
 const resumeSlice = createSlice({
   name: "resume",
@@ -415,7 +423,6 @@ export const {
   resetResume,
   reorderExperience,
   updateTemplate,
-  
 } = resumeSlice.actions;
 
 export default resumeSlice.reducer;

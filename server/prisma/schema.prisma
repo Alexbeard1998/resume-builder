@@ -23,6 +23,7 @@ model Resume {
   id           String   @id @default(cuid())
   title        String
   template     String   @default("classic")
+  isPrimary    Boolean  @default(false)  
   fullName     String   @default("")
   location     String   @default("")  
   personalInfo String
