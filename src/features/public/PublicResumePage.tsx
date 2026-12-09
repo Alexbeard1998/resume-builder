@@ -52,24 +52,71 @@ export const PublicResumePage = () => {
 
   const resumeRef = useRef<HTMLDivElement>(null);
 
+  const [isDark, setIsDark] = useState(() =>
+    document.documentElement.classList.contains("dark"),
+  );
+
   const handlePrint = useReactToPrint({
     contentRef: resumeRef,
     documentTitle: data
       ? `${data.resume.personalInfo.fullName || data.user.name} - резюме`
       : "resume",
+    bodyClass: isDark ? "dark" : "",
     pageStyle: `
-    @page {
-      size: A4;
-      margin: 20mm;
+      @page {
+        size: A4;
+        margin: 0;
       }
       @media print {
         body {
-          background: white !important;
-          color: black !important;
-          }
-          }
-          `,
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+          margin: 15mm 15mm;
+          padding: 2;
+        }
+        /* Стили для тёмной темы внутри PDF */
+        .dark {
+          background-color: #1e2023 !important;
+          color: #ffffff !important;
+        }
+        .dark .text-gray-900, .dark .text-black {
+          color: #ffffff !important;
+        }
+        .dark .text-gray-700 {
+          color: #d1d5db !important;
+        }
+        .dark .text-gray-600, .dark .text-gray-500 {
+          color: #9ca3af !important;
+        }
+        .dark .bg-white {
+          background-color: #2C2F33 !important;
+        }
+        .dark .bg-blue-100 {
+          background-color: #1e3a8a !important;
+        }
+        .dark .text-blue-800 {
+          color: #bfdbfe !important;
+        }
+        
+        /* Прячем кнопки и QR-код из PDF */
+        button, .qr-code-block, .qr-code-block * {
+          display: none !important;
+        }
+      }
+    `,
   });
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setIsDark(document.documentElement.classList.contains("dark"));
+    });
+
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   const { showToast } = useToast();
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);

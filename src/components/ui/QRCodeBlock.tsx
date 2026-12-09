@@ -19,7 +19,7 @@ export const QRCodeBlock = ({ url, size = 128 }: QRCodeBlockProps) => {
   };
 
   return (
-    <div className="flex flex-col items-center gap-3 p-4 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800">
+    <div className="qr-code-block flex flex-col items-center gap-3 p-4 bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-800">
       <QRCodeSVG
         value={url}
         size={size}
