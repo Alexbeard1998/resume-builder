@@ -20,6 +20,7 @@ const mockResumes = [
     id: "1",
     title: "Frontend-разработчик",
     status: "draft" as const,
+    isPrimary: false,
     updatedAt: "2025-09-19T10:00:00.000Z",
     createdAt: "2025-09-01T10:00:00.000Z",
   },
@@ -27,6 +28,7 @@ const mockResumes = [
     id: "2",
     title: "Backend-разработчик",
     status: "published" as const,
+    isPrimary: false,
     updatedAt: "2025-09-18T10:00:00.000Z",
     createdAt: "2025-09-01T10:00:00.000Z",
   },
@@ -57,7 +59,10 @@ describe("dashboardSlice", () => {
   describe("fetchResumes", () => {
     it("pending должен установить status=loading", () => {
       const state = dashboardReducer(undefined, { type: "unknown" });
-      const newState = dashboardReducer(state, fetchResumes.pending("", undefined));
+      const newState = dashboardReducer(
+        state,
+        fetchResumes.pending("", undefined),
+      );
 
       expect(newState.status).toBe("loading");
       expect(newState.error).toBeNull();

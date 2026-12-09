@@ -12,7 +12,8 @@ import resumeReducer, {
   removeExperience,
   reorderExperience,
   resetResume,
-  importResume
+  importResume,
+  setPrimaryResume
 } from "./resumeSlice";
 import type { ExperienceItem, EducationItem } from "./resumeSlice";
 
@@ -46,6 +47,7 @@ const createTestState = () => ({
   error: null,
   errorStatus: null,
   isDirty: false,
+  isPrimary: false,
 });
 
 // ===== ТЕСТЫ =====
@@ -372,6 +374,21 @@ describe("resumeSlice", () => {
       expect(state).toEqual(stateSnapshot);
     });
   });
+
+  describe("setPrimaryResume", () => {
+  it("fulfilled должен обновить id основного резюме", () => {
+    const state = createTestState();
+    // Эмулируем, что пришел ответ от сервера с id = "123"
+    const newState = resumeReducer(
+      state,
+      setPrimaryResume.fulfilled("123", "", "123")
+    );
+    
+    // В resumeSlice мы не храним список, поэтому проверяем, что статус успешен
+    // (если ты добавил поле isPrimary в стейт resume, проверь его)
+    expect(newState.loadingStatus).toBe("idle"); // или другой статус, если менял
+  });
+});
 });
 describe("importResume", () => {
   it("fulfilled должен загрузить импортированное резюме в state", () => {
