@@ -18,7 +18,7 @@ app.use(
   cors({
     origin: [
       "http://localhost:5173",
-      "https://resume-builder-alexbeard.vercel.app", // ← замени на свой
+      "https://resume-builder-alexbeard.vercel.app",
     ],
   }),
 );
@@ -112,9 +112,13 @@ app.post("/api/auth/login", async (req, res) => {
       where: { email },
     });
 
+    if (!user || !user.password) {
+      return res.status(401).json({ error: "Неверный email" });
+    }
+
     const isPasswordValid = await bcrypt.compare(password, user.password);
-    if (!user || !isPasswordValid) {
-      return res.status(401).json({ error: "Неверный email или пароль" });
+    if (!isPasswordValid) {
+      return res.status(401).json({ error: "Неверный пароль" });
     }
 
     const { accessToken, refreshToken } = generateTokens(user);
@@ -144,14 +148,14 @@ app.post("/api/auth/oauth", async (req, res) => {
       return res.status(400).json({ error: "Email обязателен" });
     }
 
-    // Ищем существующего пользователя
+    // Поиск существующего пользователя
     let user = await prisma.user.findUnique({
       where: { email },
     });
 
     // Если нет — создаём
     if (!user) {
-      // Генерируем username из email
+      // username из email
       const baseUsername = email.split("@")[0].replace(/[^a-zA-Z0-9]/g, "");
       let username = baseUsername;
       let counter = 1;
@@ -161,7 +165,7 @@ app.post("/api/auth/oauth", async (req, res) => {
         counter++;
       }
 
-      // Генерируем случайный пароль (не используется для входа)
+      // Случайный пароль (не используется для входа)
       const randomPassword = require("crypto").randomBytes(32).toString("hex");
       const hashedPassword = await bcrypt.hash(randomPassword, 10);
 
@@ -177,7 +181,7 @@ app.post("/api/auth/oauth", async (req, res) => {
       console.log(`✅ Создан OAuth-пользователь: ${email} (${provider})`);
     }
 
-    // Генерируем JWT (как при обычном входе)
+    //JWT (как при обычном входе)
     const { accessToken, refreshToken } = generateTokens(user);
 
     res.json({
@@ -205,10 +209,10 @@ app.post("/api/auth/refresh", async (req, res) => {
       return res.status(400).json({ error: "Refresh token не предоставлен" });
     }
 
-    // Проверяем refresh token
+    // refresh token
     const decoded = jwt.verify(refreshToken, REFRESH_SECRET);
 
-    // Находим пользователя
+    // Поиск пользователя
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
     });
@@ -217,7 +221,7 @@ app.post("/api/auth/refresh", async (req, res) => {
       return res.status(401).json({ error: "Пользователь не найден" });
     }
 
-    // Генерируем новые токены
+    // Новые токены
     const { accessToken, refreshToken: newRefreshToken } = generateTokens(user);
 
     res.json({ accessToken, refreshToken: newRefreshToken });
@@ -354,10 +358,7 @@ app.get("/api/public/resume/:username", async (req, res) => {
           where: {
             status: { in: ["published", "public"] },
           },
-          orderBy: [
-            { isPrimary: "desc" },
-            { updatedAt: "desc" }, 
-          ],
+          orderBy: [{ isPrimary: "desc" }, { updatedAt: "desc" }],
           take: 1,
         },
       },
@@ -369,7 +370,7 @@ app.get("/api/public/resume/:username", async (req, res) => {
 
     const resume = user.resumes[0];
 
-    // Записываем просмотр (с защитой от спама и StrictMode)
+    // Запись просмотра (с защитой от спама и StrictMode)
     try {
       const oneMinuteAgo = new Date(Date.now() - 60 * 1000);
 
@@ -599,7 +600,7 @@ app.put("/api/resumes/:id", authMiddleware, async (req, res) => {
       template,
     } = req.body;
 
-    // Проверяем владельца
+    // Чекаем владельца
     const existingResume = await prisma.resume.findUnique({ where: { id } });
 
     if (!existingResume || existingResume.userId !== req.userId) {
@@ -683,25 +684,24 @@ app.patch("/api/resumes/:id/set-primary", authMiddleware, async (req, res) => {
 });
 
 // Удаление резюме
-// Удаление резюме
-app.delete('/api/resumes/:id', authMiddleware, async (req, res) => {
+app.delete("/api/resumes/:id", authMiddleware, async (req, res) => {
   try {
     const { id } = req.params;
 
     const existingResume = await prisma.resume.findUnique({ where: { id } });
-    
+
     if (!existingResume || existingResume.userId !== req.userId) {
-      return res.status(403).json({ error: 'Доступ запрещён' });
+      return res.status(403).json({ error: "Доступ запрещён" });
     }
 
-    // Удаляем резюме
+    // Удаление резюме
     await prisma.resume.delete({ where: { id } });
 
     // Если удалили основное резюме — назначаем новое основное (если остались другие)
     if (existingResume.isPrimary) {
       const nextResume = await prisma.resume.findFirst({
-        where: { userId: req.userId }, // Ищем любое оставшееся резюме
-        orderBy: { updatedAt: 'desc' },
+        where: { userId: req.userId }, // Поиск всех доступных резюме
+        orderBy: { updatedAt: "desc" },
       });
 
       if (nextResume) {
@@ -715,7 +715,7 @@ app.delete('/api/resumes/:id', authMiddleware, async (req, res) => {
     res.json({ success: true });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Ошибка сервера' });
+    res.status(500).json({ error: "Ошибка сервера" });
   }
 });
 
@@ -871,7 +871,7 @@ app.patch("/api/invitations/:id/read", authMiddleware, async (req, res) => {
 // Получение статистики для текущего пользователя
 app.get("/api/analytics", authMiddleware, async (req, res) => {
   try {
-    // Находим все резюме пользователя
+    // Все резюме пользователя
     const resumes = await prisma.resume.findMany({
       where: { userId: req.userId },
       select: { id: true, title: true },
@@ -879,13 +879,13 @@ app.get("/api/analytics", authMiddleware, async (req, res) => {
 
     const resumeIds = resumes.map((r) => r.id);
 
-    // Считаем общие просмотры и приглашения
+    // Общие просмотры и приглашения
     const [totalViews, totalInvitations] = await Promise.all([
       prisma.resumeView.count({ where: { resumeId: { in: resumeIds } } }),
       prisma.invitation.count({ where: { resumeId: { in: resumeIds } } }),
     ]);
 
-    // Считаем просмотры и приглашения ПО КАЖДОМУ резюме
+    // Просмотры и приглашения ПО КАЖДОМУ резюме
     const perResumeStats = await Promise.all(
       resumes.map(async (resume) => {
         const [views, invitations] = await Promise.all([
@@ -923,7 +923,7 @@ app.get("/api/analytics/daily-views", authMiddleware, async (req, res) => {
 
     const resumeIds = resumes.map((r) => r.id);
 
-    //просмотры за последние 7 дней
+    // просмотры за последние 7 дней
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
@@ -961,6 +961,72 @@ app.get("/api/analytics/daily-views", authMiddleware, async (req, res) => {
     console.error(error);
     res.status(500).json({ error: "Ошибка сервера" });
   }
+});
+
+// ============ ИМИТАЦИЯ ИИ (SSE-СТРИМИНГ) ============
+
+const AI_TEMPLATES = {
+  react:
+    "Оптимизировал рендеринг ключевых компонентов на React, сократив время загрузки интерфейса (LCP) на 35% и устранив лишние ре-рендеры.",
+  api: "Спроектировал и внедрил кэширование REST API запросов на клиенте, что снизило нагрузку на сервер на 40% и ускорило отклик UI.",
+  default:
+    "Автоматизировал рутинные процессы разработки и внедрил строгую типизацию, сократив количество багов в продакшене на 25% за два квартала.",
+};
+
+app.post("/api/ai/improve-text", authMiddleware, (req, res) => {
+  // express.json() уже распарсил тело запроса за нас!
+  const text = req.body?.text || "";
+  const lowerText = text.toLowerCase();
+
+  let responseText = AI_TEMPLATES.default;
+  if (
+    lowerText.includes("react") ||
+    lowerText.includes("фронт") ||
+    lowerText.includes("front")
+  ) {
+    responseText = AI_TEMPLATES.react;
+  } else if (
+    lowerText.includes("api") ||
+    lowerText.includes("бэк") ||
+    lowerText.includes("back")
+  ) {
+    responseText = AI_TEMPLATES.api;
+  }
+
+  // Настраиваем заголовки для SSE
+  res.writeHead(200, {
+    "Content-Type": "text/event-stream; charset=utf-8",
+    "Cache-Control": "no-cache",
+    Connection: "keep-alive",
+    "X-Accel-Buffering": "no",
+  });
+
+  // Паддинг 2КБ против буферизации прокси/браузера
+  res.write(": " + "a".repeat(2048) + "\n\n");
+
+  const tokens = responseText.split(/(?=\s)/);
+  let index = 0;
+
+  const intervalId = setInterval(() => {
+    if (res.writableEnded) {
+      clearInterval(intervalId);
+      return;
+    }
+
+    if (index < tokens.length) {
+      res.write(`data: ${JSON.stringify({ chunk: tokens[index] })}\n\n`);
+      index++;
+    } else {
+      res.write("data: [DONE]\n\n");
+      clearInterval(intervalId);
+      res.end();
+    }
+  }, 60); // 1 слово раз в 60 мс
+
+  // Очищаем интервал, если клиент прервал запрос (AbortController)
+  res.on("close", () => {
+    clearInterval(intervalId);
+  });
 });
 
 const PORT = process.env.PORT || 3001;

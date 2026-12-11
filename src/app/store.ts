@@ -5,6 +5,7 @@ import dashboardReducer from "../features/dashboard/dashboardSlice";
 import exploreReducer from "../features/explore/exploreSlice";
 import invitationsReducer from "../features/invitations/invitationsSlice";
 import analyticsReducer from "../features/analytics/analyticsSlice";
+import { historyMiddleware } from "./historyMiddleware";
 
 
 export const store = configureStore({
@@ -16,6 +17,8 @@ export const store = configureStore({
     invitations: invitationsReducer,
     analytics: analyticsReducer, 
   },
+  middleware: (getDefaultMiddleware) =>
+    getDefaultMiddleware().concat(historyMiddleware),
 });
 
 export type RootState = ReturnType<typeof store.getState>;

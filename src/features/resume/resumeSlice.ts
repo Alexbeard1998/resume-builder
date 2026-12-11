@@ -287,10 +287,14 @@ const resumeSlice = createSlice({
       state.skills = state.skills.filter((skill) => skill !== action.payload);
       state.isDirty = true;
     },
+    // Добавление ии текста без опасности замыканий
+    appendToSummary: (state, action: PayloadAction<string>) => {
+      state.personalInfo.summary += action.payload;
+      state.isDirty = true;
+    },
 
     // --- Перетаскивание блоков опыта ---
-    // ВАЖНО: с Immer можно мутировать draft напрямую через splice.
-    // Не нужно делать [...state.experience] — Immer сам создаст новый массив.
+
     reorderExperience: (
       state,
       action: PayloadAction<{ sourceIndex: number; targetIndex: number }>,
@@ -302,8 +306,6 @@ const resumeSlice = createSlice({
     },
 
     // --- Сброс всего состояния ---
-    // ВАЖНО: вызываем createInitialState(), а НЕ возвращаем initialState.
-    // Это создаёт новый объект, что защищает от мутаций.
     resetResume: () => {
       return createInitialState();
     },
@@ -316,6 +318,14 @@ const resumeSlice = createSlice({
 
   extraReducers: (builder) => {
     builder
+      .addCase("resume/LOAD_FROM_HISTORY" as any, (_state, action) => {
+        // Полностью заменяем состояние на снимок, но оставляем UI-статусы
+        return {
+          ...action.payload,
+          savingStatus: "idle",
+          loadingStatus: "succeeded",
+        };
+      })
       // ===== fetchResumeById =====
       .addCase(fetchResumeById.pending, (state) => {
         state.loadingStatus = "loading";
@@ -323,8 +333,6 @@ const resumeSlice = createSlice({
         state.errorStatus = null;
       })
       .addCase(fetchResumeById.fulfilled, (state, action) => {
-        // ЯВНО присваиваем каждое поле, а не Object.assign —
-        // так безопаснее и понятнее, что происходит.
         state.id = action.payload.id;
         state.title = action.payload.title;
         state.template = action.payload.template || "classic";
@@ -336,7 +344,6 @@ const resumeSlice = createSlice({
         state.loadingStatus = "succeeded";
         state.savingStatus = "idle";
         state.error = null;
-        // После загрузки с сервера — нет несохранённых изменений
         state.isDirty = false;
       })
       .addCase(fetchResumeById.rejected, (state, action) => {
@@ -370,11 +377,10 @@ const resumeSlice = createSlice({
       .addCase(saveResume.rejected, (state, action) => {
         state.savingStatus = "failed";
         state.error = action.error.message || "Ошибка сохранения";
-        // isDirty НЕ сбрасываем — данные всё ещё не сохранены
       })
       // ===== deleteResume =====
       .addCase(deleteResume.fulfilled, (state, action) => {
-        // Если удалили ТЕКУЩЕЕ открытое резюме — сбрасываем состояние
+        // Если удалили ТЕКУЩЕЕ открытое резюме — сброс
         if (state.id === action.payload) {
           return createInitialState();
         }
@@ -385,7 +391,7 @@ const resumeSlice = createSlice({
 
       // ===== publishResume =====
       .addCase(publishResume.fulfilled, (state, action) => {
-        // Если обновили статус ТЕКУЩЕГО резюме — обновляем в стейте
+        // Если обновили статус ТЕКУЩЕГО резюме — обновляем
         if (state.id === action.payload.id) {
           state.publishStatus = action.payload.status;
         }
@@ -423,6 +429,7 @@ export const {
   resetResume,
   reorderExperience,
   updateTemplate,
+  appendToSummary,
 } = resumeSlice.actions;
 
 export default resumeSlice.reducer;

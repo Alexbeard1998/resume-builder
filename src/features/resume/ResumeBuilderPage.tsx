@@ -9,6 +9,7 @@ import {
   removeEducation,
   addSkill,
   removeSkill,
+  appendToSummary,
   resetResume,
   fetchResumeById,
   saveResume,
@@ -30,6 +31,7 @@ import { Button } from "../../components/ui/Button";
 import { Modal } from "../../components/ui/Modal";
 import { useToast } from "../../components/ui/ToastContext";
 import { withToast } from "../../utils/withToast";
+import { useAiStream } from "../../hooks/useAiStream";
 
 type Section = "personal" | "experience" | "education" | "skills";
 
@@ -53,6 +55,17 @@ export const ResumeBuilderPage = () => {
   const [newSkill, setNewSkill] = useState("");
 
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+
+  // AI генерация текста "О себе"
+  const [isAiGenerating, setIsAiGenerating] = useState(false);
+
+  const { startStream, stopStream } = useAiStream({
+    onStart: () => setIsAiGenerating(true),
+    onFinish: () => setIsAiGenerating(false),
+    onChunk: (chunk) => {
+      dispatch(appendToSummary(chunk));
+    },
+  });
 
   // Ref для актуального resume (чтобы не было stale closure)
   const resumeRef = useRef(resume);
@@ -123,7 +136,26 @@ export const ResumeBuilderPage = () => {
     }
   }, [resume.errorStatus, navigate, showToast]);
 
-  // ===== Обработчики =====
+  // ===== 5. Глобальный перехват Ctrl+Z / Ctrl+Y =====
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Используем e.code вместо e.key, чтобы работало на любой раскладке
+      if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") {
+        e.preventDefault();
+        dispatch({ type: "@@history/UNDO" });
+        console.log("🔥 Нажата комбинация Undo (раскладка не важна)");
+      }
+      if ((e.ctrlKey || e.metaKey) && e.code === "KeyY") {
+        e.preventDefault();
+        dispatch({ type: "@@history/REDO" });
+        console.log("🔥 Нажата комбинация Redo (раскладка не важна)");
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, [dispatch]);
 
   const handlePublishChange = async (
     newStatus: "draft" | "published" | "public",
@@ -194,6 +226,15 @@ export const ResumeBuilderPage = () => {
       setIsDeleteModalOpen(false);
       navigate("/");
     }
+  };
+
+  const handleAiGenerate = () => {
+    dispatch({ type: "@@history/SAVE" });
+    dispatch(updatePersonalInfo({ field: "summary", value: "" }));
+
+    const contextText =
+      resume.personalInfo.summary || resume.title || "разработчик";
+    startStream(contextText);
   };
 
   // ===== Загрузка =====
@@ -359,6 +400,16 @@ export const ResumeBuilderPage = () => {
                   )
                 }
               />
+              <div className="flex gap-2">
+                <Button onClick={handleAiGenerate} disabled={isAiGenerating}>
+                  ✨ Сгенерировать AI
+                </Button>
+                {isAiGenerating && (
+                  <Button variant="danger" onClick={stopStream}>
+                    Остановить
+                  </Button>
+                )}
+              </div>
               <Textarea
                 label="О себе"
                 value={resume.personalInfo.summary}
